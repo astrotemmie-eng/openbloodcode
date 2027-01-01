@@ -54,7 +54,7 @@ pub struct WriteFileArgs {
 
 /// Restrict agent file tools to relative paths inside the current project tree.
 fn safe_project_path(path: str) -> bool {
-    if path.len() == 0u64 || path.starts_with("/") || path.contains("\\") || path.contains(":") {
+    if path.len() == 0u64 || path.starts_with("/") || path.contains("\") || path.contains(":") {
         return false
     }
     if path == ".env" || path.starts_with(".env.") || path == ".git" || path.starts_with(".git/") {
@@ -218,12 +218,12 @@ pub fn run(args: CliArgs) -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, 
                 ai.Tool {
                     name: "read_file",
                     description: "Read a UTF-8 text file using a relative path inside the project.",
-                    parameters_json: "{\\"type\\":\\"object\\",\\"properties\\":{\\"path\\":{\\"type\\":\\"string\\"}},\\"required\\":[\\"path\\"]}",
+                    parameters_json: "{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\"}},\"required\":[\"path\"]}",
                 },
                 ai.Tool {
                     name: "write_file",
                     description: "Create or replace a UTF-8 text file inside the project. The user must approve each write unless confirmations are disabled in config.",
-                    parameters_json: "{\\"type\\":\\"object\\",\\"properties\\":{\\"path\\":{\\"type\\":\\"string\\"},\\"content\\":{\\"type\\":\\"string\\"}},\\"required\\":[\\"path\\",\\"content\\"]}",
+                    parameters_json: "{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\"},\"content\":{\"type\":\"string\"}},\"required\":[\"path\",\"content\"]}",
                 },
             ]
             let response = ai.agent_loop(
