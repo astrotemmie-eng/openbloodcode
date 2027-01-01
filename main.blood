@@ -101,7 +101,7 @@ fn run_agent_tool(call: ai.LoopToolCall, confirm_tools: bool) -> ai.ToolOutput n
                 return .Error { message: "Write denied by user." }
             }
         }
-        std.sys.Fs.write_text(input.path, input.content) catch {
+        std.sys.write_text(input.path, input.content) catch {
             err => return .Error { message: "Could not write ${input.path}: ${std.text.show(err)}" },
         }
         .Ok { content: "Updated ${input.path}." }
