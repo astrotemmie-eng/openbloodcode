@@ -1,0 +1,9 @@
+# Copy to openbloodcode.toml for project-local settings.
+provider = "openai-compatible"
+model = "your-model-id"
+base_url = "https://example.invalid/v1"
+working_directory = "."
+confirm_tools = true
+
+# Do not put real API keys in committed TOML files.
+# Prefer OPENBLOODCODE_API_KEY in your local .env file.
