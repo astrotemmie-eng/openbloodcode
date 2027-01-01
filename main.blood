@@ -196,6 +196,7 @@ pub fn run(args: CliArgs) -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, 
                 .None => "gpt-4.1-mini",
             }
             let provider_options = ai.ProviderOptions { base_url: cfg.base_url.clone() }
+            let confirm_tools = cfg.confirm_tools
             let provider = match move cfg.api_key {
                 .Some(key) => ai.Provider.new(provider_id, .ApiKey { key }, provider_options) catch {
                     err => {
@@ -234,7 +235,7 @@ pub fn run(args: CliArgs) -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, 
                     tools,
                     max_steps: 12u64,
                 },
-                |call: ai.LoopToolCall| run_agent_tool(call, cfg.confirm_tools),
+                |call: ai.LoopToolCall| run_agent_tool(call, confirm_tools),
             ) catch {
                 err => {
                     std.sys.Stdio.write_out(std.text.show(err))?
