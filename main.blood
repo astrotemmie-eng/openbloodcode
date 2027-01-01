@@ -77,6 +77,7 @@ fn print_help() needs { std.sys.Stdio } fails { std.sys.IoError } {
     std.sys.Stdio.write_out("  help       Show this help message\n")?
     std.sys.Stdio.write_out("  version    Show build information\n")?
     std.sys.Stdio.write_out("  config     Show effective configuration (secrets redacted)\n")?
+    std.sys.Stdio.write_out("  chat       Send a prompt to the configured model\n")?
 }
 
 /// Print non-secret effective configuration.
@@ -105,7 +106,7 @@ fn print_config(cfg: AppConfig) needs { std.sys.Stdio } fails { std.sys.IoError 
 }
 
 /// Execute parsed CLI arguments and return the process exit code.
-pub fn run(args: CliArgs) -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
+pub fn run(args: CliArgs) -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, http.Client, std.sys.Clock } fails { std.sys.IoError } {
     if args.command.len() == 0 {
         print_help()?
         0
@@ -126,6 +127,50 @@ pub fn run(args: CliArgs) -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs }
             }
             print_config(cfg)?
             0
+        } else if command == "chat" {
+            if args.command.len() < 2u64 {
+                std.sys.Stdio.write_out("Usage: openbloodcode chat \"your prompt\"\n")?
+                return 2
+            }
+            let cfg = load_config() catch {
+                err => {
+                    std.sys.Stdio.write_out(std.text.show(err))?
+                    return 1
+                },
+            }
+            let provider_id = match cfg.provider {
+                .Some(value) => value,
+                .None => "openai",
+            }
+            let model_id = match cfg.model {
+                .Some(value) => value,
+                .None => "gpt-4.1-mini",
+            }
+            let provider = match cfg.api_key {
+                .Some(key) => ai.Provider.new(provider_id, .ApiKey { key }, ai.ProviderOptions {}) catch {
+                    err => {
+                        std.sys.Stdio.write_out(std.text.show(err))?
+                        return 1
+                    },
+                },
+                .None => ai.Provider.from_env(provider_id) catch {
+                    err => {
+                        std.sys.Stdio.write_out(std.text.show(err))?
+                        return 1
+                    },
+                },
+            }
+            let model = provider.model(model_id)
+            let prompt = args.command[1]
+            let reply = ai.text(model, prompt) catch {
+                err => {
+                    std.sys.Stdio.write_out(std.text.show(err))?
+                    return 1
+                },
+            }
+            std.sys.Stdio.write_out(reply)?
+            std.sys.Stdio.write_out("\n")?
+            0
         } else {
             std.sys.Stdio.write_out("Unknown command. Run 'openbloodcode help' for usage.\n")?
             2
@@ -134,13 +179,15 @@ pub fn run(args: CliArgs) -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs }
 }
 
 /// Parse arguments, execute the command, and report errors.
-pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs } {
-    try {
-        let args = cli.parse<CliArgs>(std.os.args())?
-        run(args)?
-    } catch {
-        std.sys.IoError { .. } => 1,
-        u => cli.report(u),
+pub fn main() -> u8 {
+    provide { http.Client.Host, tls.awslc.Sys, tls.awslc.Live } {
+        try {
+            let args = cli.parse<CliArgs>(std.os.args())?
+            run(args)?
+        } catch {
+            std.sys.IoError { .. } => 1,
+            u => cli.report(u),
+        }
     }
 }
 
@@ -156,7 +203,8 @@ test "parses no command" {
 }
 
 test "prints help when no command is supplied" {
-    provide { std.sys.Env.Test, std.sys.MemFs, std.sys.Stdio.Capture } {
+    let stub = http.ClientStubConfig.empty()
+    provide { http.Client.Stub(move stub), std.sys.Clock.Fixed, std.sys.Env.Test, std.sys.MemFs, std.sys.Stdio.Capture } {
         let code = run(CliArgs { command: [] })?
         assert code == 0
         assert std.sys.Stdio.Capture.stdout_text()?.contains("Usage: openbloodcode <command>")
@@ -164,7 +212,8 @@ test "prints help when no command is supplied" {
 }
 
 test "prints version" {
-    provide { std.sys.Env.Test, std.sys.MemFs, std.sys.Stdio.Capture } {
+    let stub = http.ClientStubConfig.empty()
+    provide { http.Client.Stub(move stub), std.sys.Clock.Fixed, std.sys.Env.Test, std.sys.MemFs, std.sys.Stdio.Capture } {
         let code = run(CliArgs { command: ["version"] })?
         assert code == 0
         assert std.sys.Stdio.Capture.stdout_text()? == "OpenBloodCode development build\n"
@@ -172,7 +221,8 @@ test "prints version" {
 }
 
 test "returns an error code for unknown commands" {
-    provide { std.sys.Env.Test, std.sys.MemFs, std.sys.Stdio.Capture } {
+    let stub = http.ClientStubConfig.empty()
+    provide { http.Client.Stub(move stub), std.sys.Clock.Fixed, std.sys.Env.Test, std.sys.MemFs, std.sys.Stdio.Capture } {
         let code = run(CliArgs { command: ["unknown"] })?
         assert code == 2
         assert std.sys.Stdio.Capture.stdout_text()?.contains("Unknown command")
