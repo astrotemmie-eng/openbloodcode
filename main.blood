@@ -1,0 +1,7 @@
+pub fn main() -> u8 fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        std.sys.Stdio.write_out("OpenBloodCode\n")?
+        std.sys.Stdio.write_out("Blood-native coding agent scaffold.\n")?
+        0
+    }
+}
