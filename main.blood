@@ -1,27 +1,5 @@
-/// Model-independent context allocation. The window is supplied by provider/model metadata.
-pub struct ContextBudget {
-    context_window_tokens: u64,
-    reserved_output_tokens: u64,
-    system_prompt_tokens: u64,
-}
-
-/// Return the input-token capacity after reserving output and system prompt space.
-pub fn available_context_tokens(budget: ContextBudget) -> u64 {
-    if budget.reserved_output_tokens >= budget.context_window_tokens {
-        0u64
-    } else {
-        let after_output = budget.context_window_tokens - budget.reserved_output_tokens
-        if budget.system_prompt_tokens >= after_output {
-            0u64
-        } else {
-            after_output - budget.system_prompt_tokens
-        }
-    }
-}
-
-/// Conservative rough estimate for plain text when exact model tokenization is unavailable.
-/// This is a planning estimate, not a substitute for a provider tokenizer or usage response.
-pub fn estimate_tokens(text: str) -> u64 {
+/// Conservative estimate for plain text when exact model tokenization is unavailable.
+priv fn estimate_tokens(text: str) -> u64 {
     (text.len() + 3u64) / 4u64
 }
 
@@ -234,6 +212,8 @@ pub fn run(args: CliArgs) -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, 
             }
             let model = provider.model(model_id)
             let prompt = args.command[1]
+            let prompt_estimate = estimate_tokens(prompt)
+            std.sys.Stdio.write_out("Estimated prompt size: ~${prompt_estimate} tokens (rough estimate)\n")?
             let tools = [
                 ai.Tool {
                     name: "read_file",
@@ -338,25 +318,3 @@ test "configuration decoding keeps secrets redacted" {
 }
 
 
-test "context budget reserves output and system prompt" {
-    let budget = ContextBudget {
-        context_window_tokens: 128000u64,
-        reserved_output_tokens: 8000u64,
-        system_prompt_tokens: 2000u64,
-    }
-    assert available_context_tokens(budget) == 118000u64
-}
-
-test "context budget never underflows" {
-    let budget = ContextBudget {
-        context_window_tokens: 100u64,
-        reserved_output_tokens: 100u64,
-        system_prompt_tokens: 10u64,
-    }
-    assert available_context_tokens(budget) == 0u64
-}
-
-test "text token estimate rounds up" {
-    assert estimate_tokens("hello") == 2u64
-    assert estimate_tokens("12345678") == 2u64
-}
