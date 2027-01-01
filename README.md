@@ -10,7 +10,7 @@ OpenBloodCode is being built in [Blood](https://github.com/anomalyco/blood). Blo
 
 ## Getting started
 
-With the Blood toolchain installed, run:
+With a compatible Blood toolchain installed, run:
 
 ```sh
 blood run main.blood
@@ -24,8 +24,6 @@ blood run main.blood help
 blood run main.blood version
 ```
 
-The parser also provides standard usage reporting for invalid command-line input.
-
 ## Development checks
 
 Run these locally after installing a compatible Blood toolchain:
@@ -37,24 +35,25 @@ blood lint
 blood build
 ```
 
-The repository changes have not been run through a local Blood compiler in this environment. Treat the checks above as required verification, not as already passing.
+These checks have not been run in this environment because a local Blood compiler is not available. Do not treat the current source as build-verified until they pass.
 
 ## Project structure
 
 - `main.blood` — CLI entry point, generated argument parser, command dispatch, and initial tests.
 - `docs/ARCHITECTURE.md` — intended subsystem boundaries.
+- `docs/CONFIG-DESIGN.md` — evaluated configuration API and intended loading policy.
 - `docs/PROVIDER-DESIGN.md` — provider-neutral integration boundary.
 - `docs/ROADMAP.md` — staged implementation plan.
 
 ## Roadmap
 
-- [x] Establish a minimal Blood-native executable.
-- [x] Add help and version commands.
-- [x] Adopt Blood's generated CLI parser and add initial behavior tests.
-- [ ] Run and fix the project with a pinned, compatible Blood toolchain.
-- [ ] Add configuration and command-line options.
-- [ ] Verify a compatible model-provider package and define provider types.
-- [ ] Add tools, sessions, permissions, and project context.
+- [x] Establish a minimal Blood-native CLI.
+- [x] Adopt Blood's generated CLI parser and author initial behavior tests.
+- [x] Evaluate the first-party configuration package and document a secret-safe loading design.
+- [ ] Verify the CLI and configuration package with a pinned Blood toolchain.
+- [ ] Implement typed configuration loading.
+- [ ] Verify and implement a model-provider adapter.
+- [ ] Add sessions, project context, tools, and permissions.
 - [ ] Build the interactive agent workflow incrementally.
 
 ## Inspiration and attribution
