@@ -1,27 +1,72 @@
 # OpenBloodCode
 
-A Blood-native coding agent project inspired by the architecture and workflows of [OpenCode](https://github.com/anomalyco/opencode).
+A Blood-native coding agent inspired by the architecture and workflows of OpenCode.
 
-> Status: early development. OpenBloodCode has a Blood CLI and a first typed configuration command. It is not yet a complete coding agent or a full port of OpenCode.
+## Current status
 
-## Language and toolchain
+OpenBloodCode now has a real multi-provider model client, an interactive agent loop, project file-reading and file-writing tools, and a Blood CLI. It is an independent implementation, not a complete source-compatible port of OpenCode.
 
-The project uses [Blood](https://github.com/anomalyco/blood), pinned to `0.0.30` in `package.blood`. The manifest declares Blood's first-party `config` package.
+## Requirements
 
-## Getting started
+- Blood `0.0.30`
+- Clang 16+ and curl on Linux/macOS (for the Blood toolchain and native TLS dependency)
+- An API key for a supported model provider
 
-Install Blood, then run:
+## Build and run
 
 ```sh
-blood run main.blood
+blood pkg lock
+blood test
+blood check
+blood lint
+blood build
 blood run main.blood help
-blood run main.blood version
-blood run main.blood config
 ```
 
-The `config` command reads optional `openbloodcode.toml` and `.env` files, then allow-listed `OPENBLOODCODE_*` environment variables. It prints the effective non-secret settings and only reports whether an API key is configured.
+The CLI can also be run directly with Blood:
 
-Copy `.env.example` to `.env` for local environment settings. Copy `openbloodcode.example.toml` to `openbloodcode.toml` for project settings. Both local files are ignored by Git. Never commit real API keys.
+```sh
+blood run main.blood chat "Explain this project and suggest the next improvements."
+```
+
+## Configure a provider
+
+The default provider is `openai`; the default model is `gpt-4.1-mini`. Configure them with `openbloodcode.toml`, `.env`, or allow-listed environment variables.
+
+Example `openbloodcode.toml`:
+
+```toml
+provider = "openai"
+model = "gpt-4.1-mini"
+confirm_tools = true
+```
+
+Example `.env`:
+
+```dotenv
+OPENBLOODCODE_API_KEY=your-provider-api-key
+OPENBLOODCODE_PROVIDER=openai
+OPENBLOODCODE_MODEL=gpt-4.1-mini
+```
+
+For providers whose API key is normally exposed through a provider-specific environment variable, the AI library can also load credentials with its standard provider environment mapping. `OPENBLOODCODE_BASE_URL` configures a compatible endpoint where supported.
+
+Copy `.env.example` and `openbloodcode.example.toml` as starting points. Both local files are ignored by Git. Never commit real API keys.
+
+## Agent tools
+
+The agent currently exposes two project tools:
+
+- `read_file` reads UTF-8 text files using relative paths.
+- `write_file` creates or replaces UTF-8 text files using relative paths.
+
+File writes require typing `yes` at the terminal by default. Set `confirm_tools = false` only when you intentionally want the agent to write without an interactive approval for each change. The file tools reject absolute paths, parent-directory traversal, `.env` files, and `.git` metadata.
+
+The agent uses a multi-step model/tool loop. Its current tool set is deliberately small; shell execution, repository-wide search, patch/diff review, and persistent sessions remain future work.
+
+## Configuration behavior
+
+The configuration loader reads defaults, optional project TOML, optional dotenv, and allow-listed `OPENBLOODCODE_*` environment variables. Configuration display never prints API key contents.
 
 ## Development checks
 
@@ -32,30 +77,17 @@ blood lint
 blood build
 ```
 
-GitHub Actions runs these checks on pushes and pull requests using the pinned project toolchain. The checks have not yet been run locally in this environment; the first CI result is the next verification gate.
+GitHub Actions runs the same checks on pushes and pull requests using the pinned Blood toolchain. Check the latest workflow before treating a change as verified.
 
 ## Project structure
 
-- `package.blood` — pinned toolchain and package dependencies.
-- `main.blood` — CLI, typed configuration loader, safe config display, and tests.
+- `package.blood` — pinned Blood toolchain and dependencies, including the pinned upstream AI package and HTTPS transport.
+- `main.blood` — CLI, typed configuration, provider setup, agent loop, file tools, and tests.
 - `.env.example` — safe environment template.
 - `openbloodcode.example.toml` — safe project configuration template.
-- `docs/ARCHITECTURE.md` — intended subsystem boundaries.
-- `docs/CONFIG-DESIGN.md` — configuration behavior and security policy.
-- `docs/PROVIDER-DESIGN.md` — provider-neutral integration boundary.
-- `docs/ROADMAP.md` — staged implementation plan.
+- `docs/` — architecture, provider, configuration, and roadmap notes.
 - `.github/workflows/ci.yml` — automated Blood verification.
 
-## Current capabilities
+## Attribution
 
-- [x] Blood-native command parsing.
-- [x] `help`, `version`, and `config` commands.
-- [x] Layered typed configuration from defaults, optional TOML, optional dotenv, and allow-listed environment variables.
-- [x] Secret redaction in the configuration model and CLI output.
-- [x] Initial CLI and configuration tests.
-- [ ] Verified build and passing CI.
-- [ ] Model provider integration, sessions, tools, and agent loop.
-
-## Inspiration and attribution
-
-OpenBloodCode is an independent project. OpenCode is credited as architectural inspiration; this repository does not claim to be a port of the complete OpenCode codebase.
+OpenCode is credited as architectural inspiration and as the upstream source of the separately maintained `ai-blood` dependency. That dependency is pinned to an immutable commit and retains its upstream MIT license. OpenBloodCode itself remains an independent project.
