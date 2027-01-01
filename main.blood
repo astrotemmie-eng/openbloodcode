@@ -129,7 +129,7 @@ test "parses no command" {
 }
 
 test "prints help when no command is supplied" {
-    provide { std.sys.Env, std.sys.Fs, std.sys.Stdio.Capture } {
+    provide { std.sys.Env.Test, std.sys.MemFs, std.sys.Stdio.Capture } {
         let code = run(CliArgs { command: [] })?
         assert code == 0
         assert std.sys.Stdio.Capture.stdout_text()?.contains("Usage: openbloodcode <command>")
@@ -137,7 +137,7 @@ test "prints help when no command is supplied" {
 }
 
 test "prints version" {
-    provide { std.sys.Env, std.sys.Fs, std.sys.Stdio.Capture } {
+    provide { std.sys.Env.Test, std.sys.MemFs, std.sys.Stdio.Capture } {
         let code = run(CliArgs { command: ["version"] })?
         assert code == 0
         assert std.sys.Stdio.Capture.stdout_text()? == "OpenBloodCode development build\n"
@@ -145,7 +145,7 @@ test "prints version" {
 }
 
 test "returns an error code for unknown commands" {
-    provide { std.sys.Env, std.sys.Fs, std.sys.Stdio.Capture } {
+    provide { std.sys.Env.Test, std.sys.MemFs, std.sys.Stdio.Capture } {
         let code = run(CliArgs { command: ["unknown"] })?
         assert code == 2
         assert std.sys.Stdio.Capture.stdout_text()?.contains("Unknown command")
