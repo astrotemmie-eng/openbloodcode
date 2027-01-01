@@ -4,7 +4,7 @@
 
 Do not implement provider-specific HTTP protocols inside the CLI. OpenBloodCode should depend on a separately versioned Blood AI client when its package contract and compatibility are verified. Keep the agent core independent of that client.
 
-The OpenCode repository currently contains a Blood package named `ai` with a public interface for providers, models, text generation, streaming, tool loops, and structured errors. Treat it as a candidate dependency to evaluate, not as code to copy into this repository. Before depending on it, verify its license, package source, required capabilities, pinned Blood version, and current API against the toolchain used by OpenBloodCode.
+The OpenCode repository currently contains a Blood package named `ai` with a public interface for providers, models, text generation, streaming, tool loops, and structured errors. Its package metadata pins the API to Blood `0.0.30`, and the package includes an MIT license. Treat it as a candidate dependency to evaluate, not as code to copy into this repository. Before depending on it, verify the package source, required capabilities, pinned Blood version, and current API against the toolchain used by OpenBloodCode. If any implementation is reused or the package is vendored, preserve the applicable MIT copyright and license notice.
 
 ## Internal boundary
 
