@@ -1,20 +1,22 @@
 # Roadmap
 
-This roadmap is staged so each milestone can be built and checked independently.
+This roadmap is staged so each milestone can be built and checked independently. A checked item means the implementation or design artifact exists; compiler verification is tracked separately.
 
 ## Milestone 1 — CLI foundation
 
 - [x] Minimal Blood entry point.
-- [x] Help output and common help flags.
-- [x] Version/build information output.
-- [ ] Argument parsing and structured command dispatch.
-- [ ] CLI tests and a verified local Blood build.
+- [x] Help and version commands.
+- [x] Generated argument parsing with `@derive(cli.Command)` and `cli.parse`.
+- [x] Initial parser and command behavior tests authored.
+- [ ] Run tests, checks, lint, and build with a compatible local Blood toolchain.
 
 ## Milestone 2 — Project and configuration
 
 - [ ] Detect the working directory.
-- [ ] Define a small configuration format.
+- [ ] Inspect and pin a compatible configuration package/API.
+- [ ] Define project and user configuration schemas.
 - [ ] Validate configuration and report actionable errors.
+- [ ] Keep credentials outside committed configuration and redact diagnostics.
 
 ## Milestone 3 — Model providers
 
@@ -49,6 +51,7 @@ This roadmap is staged so each milestone can be built and checked independently.
 For each milestone:
 
 1. Check APIs against the current Blood package catalog and signatures.
-2. Add tests for the new behavior.
+2. Add tests for new behavior.
 3. Run `blood test`, `blood check`, and `blood lint` locally.
-4. Update this roadmap and the README to match what actually works.
+4. Run `blood build` before claiming a build is verified.
+5. Update this roadmap and the README to match what actually works.
