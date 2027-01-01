@@ -1,45 +1,82 @@
-pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
-    let args = std.os.args()
-    if args.len() == 0 {
-        std.sys.Stdio.write_out("OpenBloodCode\n")?
-        std.sys.Stdio.write_out("Blood-native coding agent scaffold.\n\n")?
-        std.sys.Stdio.write_out("Usage: openbloodcode <command>\n\n")?
-        std.sys.Stdio.write_out("Commands:\n")?
-        std.sys.Stdio.write_out("  help       Show this help message\n")?
-        std.sys.Stdio.write_out("  version    Show build information\n")?
+/// OpenBloodCode command-line arguments.
+@derive(cli.Command)
+pub struct CliArgs {
+    @cli.Command(positional: true, help: "Command to run")
+    command: Vec<str>,
+}
+
+/// Print the command summary.
+fn print_help() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("OpenBloodCode\n")?
+    std.sys.Stdio.write_out("Blood-native coding agent scaffold.\n\n")?
+    std.sys.Stdio.write_out("Usage: openbloodcode <command>\n\n")?
+    std.sys.Stdio.write_out("Commands:\n")?
+    std.sys.Stdio.write_out("  help       Show this help message\n")?
+    std.sys.Stdio.write_out("  version    Show build information\n")?
+}
+
+/// Execute parsed CLI arguments and return the process exit code.
+pub fn run(args: CliArgs) -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    if args.command.len() == 0 {
+        print_help()?
         0
     } else {
-        let command = args[0]
+        let command = args.command[0]
         if command == "help" {
-            std.sys.Stdio.write_out("OpenBloodCode\n\n")?
-            std.sys.Stdio.write_out("Usage: openbloodcode <command>\n\n")?
-            std.sys.Stdio.write_out("Commands:\n")?
-            std.sys.Stdio.write_out("  help       Show this help message\n")?
-            std.sys.Stdio.write_out("  version    Show build information\n")?
-            0
-        } else if command == "--help" {
-            std.sys.Stdio.write_out("OpenBloodCode\n\n")?
-            std.sys.Stdio.write_out("Usage: openbloodcode <command>\n\n")?
-            std.sys.Stdio.write_out("Commands:\n")?
-            std.sys.Stdio.write_out("  help       Show this help message\n")?
-            std.sys.Stdio.write_out("  version    Show build information\n")?
-            0
-        } else if command == "-h" {
-            std.sys.Stdio.write_out("OpenBloodCode\n\n")?
-            std.sys.Stdio.write_out("Usage: openbloodcode <command>\n\n")?
-            std.sys.Stdio.write_out("Commands:\n")?
-            std.sys.Stdio.write_out("  help       Show this help message\n")?
-            std.sys.Stdio.write_out("  version    Show build information\n")?
+            print_help()?
             0
         } else if command == "version" {
-            std.sys.Stdio.write_out("OpenBloodCode development build\n")?
-            0
-        } else if command == "--version" {
             std.sys.Stdio.write_out("OpenBloodCode development build\n")?
             0
         } else {
             std.sys.Stdio.write_out("Unknown command. Run 'openbloodcode help' for usage.\n")?
             2
         }
+    }
+}
+
+/// Parse arguments, execute the command, and report parser errors.
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
+    try {
+        let args = cli.parse<CliArgs>(std.os.args())?
+        run(args)?
+    } catch {
+        std.sys.IoError { .. } => 1,
+        u => cli.report(u),
+    }
+}
+
+test "parses a command" {
+    let parsed = cli.parse<CliArgs>(["version"] )?
+    assert parsed.command.len() == 1
+    assert parsed.command[0] == "version"
+}
+
+test "parses no command" {
+    let parsed = cli.parse<CliArgs>([])?
+    assert parsed.command.len() == 0
+}
+
+test "prints help when no command is supplied" {
+    provide { std.sys.Stdio.Capture } {
+        let code = run(CliArgs { command: [] })?
+        assert code == 0
+        assert std.sys.Stdio.Capture.stdout_text()?.contains("Usage: openbloodcode <command>")
+    }
+}
+
+test "prints version" {
+    provide { std.sys.Stdio.Capture } {
+        let code = run(CliArgs { command: ["version"] })?
+        assert code == 0
+        assert std.sys.Stdio.Capture.stdout_text()? == "OpenBloodCode development build\n"
+    }
+}
+
+test "returns an error code for unknown commands" {
+    provide { std.sys.Stdio.Capture } {
+        let code = run(CliArgs { command: ["unknown"] })?
+        assert code == 2
+        assert std.sys.Stdio.Capture.stdout_text()?.contains("Unknown command")
     }
 }
