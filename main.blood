@@ -54,7 +54,7 @@ pub struct WriteFileArgs {
 
 /// Restrict agent file tools to relative paths inside the current project tree.
 fn safe_project_path(path: str) -> bool {
-    if path.len() == 0u64 || path.starts_with("/") || path.contains("\") || path.contains(":") {
+    if path.len() == 0u64 || path.starts_with("/") || path.contains("\\") || path.contains(":") {
         return false
     }
     if path == ".env" || path.starts_with(".env.") || path == ".git" || path.starts_with(".git/") {
@@ -67,7 +67,6 @@ fn safe_project_path(path: str) -> bool {
     }
     true
 }
-
 /// Dispatch a narrowly scoped project file tool requested by the model.
 fn run_agent_tool(call: ai.LoopToolCall, confirm_tools: bool) -> ai.ToolOutput needs { std.sys.Fs, std.sys.Stdio } {
     if call.name == "read_file" {
