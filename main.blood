@@ -77,7 +77,8 @@ fn run_agent_tool(call: ai.LoopToolCall, confirm_tools: bool) -> ai.ToolOutput n
             return .Error { message: "Path must be a relative project path; secret and repository metadata paths are unavailable." }
         }
         let contents = std.sys.Fs.read_text(input.path) catch {
-            err => return .Error { message: "Could not read ${input.path}: ${std.text.show(err)}" },
+            std.sys.IoError { .. } => return .Error { message: "Could not read ${input.path}: filesystem error" },
+            std.Malformed { .. } => return .Error { message: "Could not read ${input.path}: file is not valid UTF-8 text" },
         }
         .Ok { content: contents }
     } else if call.name == "write_file" {
