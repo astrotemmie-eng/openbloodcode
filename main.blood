@@ -47,7 +47,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
 }
 
 test "parses a command" {
-    let parsed = cli.parse<CliArgs>(["version"] )?
+    let parsed = cli.parse<CliArgs>(["version"])?
     assert parsed.command.len() == 1
     assert parsed.command[0] == "version"
 }
