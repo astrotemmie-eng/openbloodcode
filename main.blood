@@ -61,6 +61,77 @@ pub fn load_config() -> AppConfig needs { std.sys.Env, std.sys.Fs } fails { conf
     loader.decode<AppConfig>()?
 }
 
+/// JSON arguments accepted by the read_file agent tool.
+@derive(std.Json)
+pub struct ReadFileArgs {
+    pub path: str,
+}
+
+/// JSON arguments accepted by the write_file agent tool.
+@derive(std.Json)
+pub struct WriteFileArgs {
+    pub path: str,
+    pub content: str,
+}
+
+/// Restrict agent file tools to relative paths inside the current project tree.
+fn safe_project_path(path: str) -> bool {
+    if path.len() == 0u64 || path.starts_with("/") || path.contains("\\") || path.contains(":") {
+        return false
+    }
+    if path == ".env" || path.starts_with(".env.") || path == ".git" || path.starts_with(".git/") {
+        return false
+    }
+    for part in path.split("/") {
+        if part == ".." {
+            return false
+        }
+    }
+    true
+}
+
+/// Dispatch a narrowly scoped project file tool requested by the model.
+fn run_agent_tool(call: ai.LoopToolCall, confirm_tools: bool) -> ai.ToolOutput needs { std.sys.Fs, std.sys.Stdio } {
+    if call.name == "read_file" {
+        let input = std.json.decode<ReadFileArgs>(call.arguments_json) catch {
+            err => return .Error { message: "Invalid read_file arguments: ${std.text.show(err)}" },
+        }
+        if !safe_project_path(input.path) {
+            return .Error { message: "Path must be a relative project path; secret and repository metadata paths are unavailable." }
+        }
+        let contents = std.sys.Fs.read_text(input.path) catch {
+            err => return .Error { message: "Could not read ${input.path}: ${std.text.show(err)}" },
+        }
+        .Ok { content: contents }
+    } else if call.name == "write_file" {
+        let input = std.json.decode<WriteFileArgs>(call.arguments_json) catch {
+            err => return .Error { message: "Invalid write_file arguments: ${std.text.show(err)}" },
+        }
+        if !safe_project_path(input.path) {
+            return .Error { message: "Path must be a relative project path; secret and repository metadata paths are unavailable." }
+        }
+        if confirm_tools {
+            std.sys.Stdio.write_out("Allow model to write ${input.path}? Type 'yes' to approve: ") catch {
+                err => return .Error { message: "Could not request write approval: ${std.text.show(err)}" },
+            }
+            let answer_bytes = std.bytes.Bytes.new()
+            let _ = std.sys.Stdio.read_in(mut answer_bytes) catch {
+                err => return .Error { message: "Could not read write approval: ${std.text.show(err)}" },
+            }
+            let answer = answer_bytes.to_str() catch { err => "" }
+            if answer.trim() != "yes" {
+                return .Error { message: "Write denied by user." }
+            }
+        }
+        std.sys.Fs.write_text(input.path, input.content) catch {
+            err => return .Error { message: "Could not write ${input.path}: ${std.text.show(err)}" },
+        }
+        .Ok { content: "Updated ${input.path}." }
+    } else {
+        .Error { message: "Unknown tool: ${call.name}" }
+    }
+}
+
 /// OpenBloodCode command-line arguments.
 @derive(cli.Command)
 pub struct CliArgs {
@@ -146,14 +217,15 @@ pub fn run(args: CliArgs) -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, 
                 .Some(value) => value,
                 .None => "gpt-4.1-mini",
             }
+            let provider_options = ai.ProviderOptions { base_url: cfg.base_url }
             let provider = match cfg.api_key {
-                .Some(key) => ai.Provider.new(provider_id, .ApiKey { key }, ai.ProviderOptions {}) catch {
+                .Some(key) => ai.Provider.new(provider_id, .ApiKey { key }, provider_options) catch {
                     err => {
                         std.sys.Stdio.write_out(std.text.show(err))?
                         return 1
                     },
                 },
-                .None => ai.Provider.from_env(provider_id) catch {
+                .None => ai.Provider.from_env(provider_id, provider_options) catch {
                     err => {
                         std.sys.Stdio.write_out(std.text.show(err))?
                         return 1
@@ -162,12 +234,34 @@ pub fn run(args: CliArgs) -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, 
             }
             let model = provider.model(model_id)
             let prompt = args.command[1]
-            let reply = ai.text(model, prompt) catch {
+            let tools = [
+                ai.Tool {
+                    name: "read_file",
+                    description: "Read a UTF-8 text file using a relative path inside the project.",
+                    parameters_json: "{\\"type\\":\\"object\\",\\"properties\\":{\\"path\\":{\\"type\\":\\"string\\"}},\\"required\\":[\\"path\\"]}",
+                },
+                ai.Tool {
+                    name: "write_file",
+                    description: "Create or replace a UTF-8 text file inside the project. The user must approve each write unless confirmations are disabled in config.",
+                    parameters_json: "{\\"type\\":\\"object\\",\\"properties\\":{\\"path\\":{\\"type\\":\\"string\\"},\\"content\\":{\\"type\\":\\"string\\"}},\\"required\\":[\\"path\\",\\"content\\"]}",
+                },
+            ]
+            let response = ai.agent_loop(
+                model,
+                [ai.Message.user(prompt)],
+                ai.LoopOptions {
+                    system: "You are OpenBloodCode, a coding agent. Inspect relevant project files before proposing changes. Use read_file to inspect and write_file to make requested code changes. Keep edits focused, explain what changed, and never claim that tests or commands ran unless they actually did. Do not read or modify secrets, .env files, or .git metadata.",
+                    tools,
+                    max_steps: 12u64,
+                },
+                |call: ai.LoopToolCall| run_agent_tool(call, cfg.confirm_tools),
+            ) catch {
                 err => {
                     std.sys.Stdio.write_out(std.text.show(err))?
                     return 1
                 },
             }
+            let reply = response.text()
             std.sys.Stdio.write_out(reply)?
             std.sys.Stdio.write_out("\n")?
             0
