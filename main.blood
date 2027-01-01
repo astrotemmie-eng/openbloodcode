@@ -128,7 +128,7 @@ test "parses no command" {
     assert parsed.command.len() == 0
 }
 
-test "prints help when no command is supplied" {
+test "prints help when no command is supplied" needs { std.sys.Env, std.sys.Fs } {
     provide { std.sys.Stdio.Capture } {
         let code = run(CliArgs { command: [] })?
         assert code == 0
@@ -136,7 +136,7 @@ test "prints help when no command is supplied" {
     }
 }
 
-test "prints version" {
+test "prints version" needs { std.sys.Env, std.sys.Fs } {
     provide { std.sys.Stdio.Capture } {
         let code = run(CliArgs { command: ["version"] })?
         assert code == 0
@@ -144,7 +144,7 @@ test "prints version" {
     }
 }
 
-test "returns an error code for unknown commands" {
+test "returns an error code for unknown commands" needs { std.sys.Env, std.sys.Fs } {
     provide { std.sys.Stdio.Capture } {
         let code = run(CliArgs { command: ["unknown"] })?
         assert code == 2
@@ -161,5 +161,7 @@ test "configuration decoding keeps secrets redacted" {
     assert cfg.model == .Some("test-model")
     assert cfg.confirm_tools
     assert cfg.api_key is .Some(_)
-    assert std.text.show(cfg.api_key) == "Some(<REDACTED>)"
+    let shown_key = std.text.show(cfg.api_key)
+    assert shown_key.contains("<REDACTED>")
+    assert !shown_key.contains("TOP_SECRET_TEST_VALUE")
 }
