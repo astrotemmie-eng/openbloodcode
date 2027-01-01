@@ -48,10 +48,10 @@ jobs:
         run: blood lint
 
       - name: Build executable
-        run: blood build main.main
+        run: blood build openbloodcode.main -o ./openbloodcode
 
       - name: Smoke test help
-        run: blood run main.blood help
+        run: blood run openbloodcode.main help
 
       - name: Smoke test version
-        run: blood run main.blood version
+        run: blood run openbloodcode.main version
