@@ -1,45 +1,45 @@
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
-        let args = std.os.args()
-        if args.len() == 0 {
-            std.sys.Stdio.write_out("OpenBloodCode\n")?
-            std.sys.Stdio.write_out("Blood-native coding agent scaffold.\n\n")?
+    let args = std.os.args()
+    if args.len() == 0 {
+        std.sys.Stdio.write_out("OpenBloodCode\n")?
+        std.sys.Stdio.write_out("Blood-native coding agent scaffold.\n\n")?
+        std.sys.Stdio.write_out("Usage: openbloodcode <command>\n\n")?
+        std.sys.Stdio.write_out("Commands:\n")?
+        std.sys.Stdio.write_out("  help       Show this help message\n")?
+        std.sys.Stdio.write_out("  version    Show build information\n")?
+        0
+    } else {
+        let command = args[0]
+        if command == "help" {
+            std.sys.Stdio.write_out("OpenBloodCode\n\n")?
             std.sys.Stdio.write_out("Usage: openbloodcode <command>\n\n")?
             std.sys.Stdio.write_out("Commands:\n")?
             std.sys.Stdio.write_out("  help       Show this help message\n")?
             std.sys.Stdio.write_out("  version    Show build information\n")?
             0
+        } else if command == "--help" {
+            std.sys.Stdio.write_out("OpenBloodCode\n\n")?
+            std.sys.Stdio.write_out("Usage: openbloodcode <command>\n\n")?
+            std.sys.Stdio.write_out("Commands:\n")?
+            std.sys.Stdio.write_out("  help       Show this help message\n")?
+            std.sys.Stdio.write_out("  version    Show build information\n")?
+            0
+        } else if command == "-h" {
+            std.sys.Stdio.write_out("OpenBloodCode\n\n")?
+            std.sys.Stdio.write_out("Usage: openbloodcode <command>\n\n")?
+            std.sys.Stdio.write_out("Commands:\n")?
+            std.sys.Stdio.write_out("  help       Show this help message\n")?
+            std.sys.Stdio.write_out("  version    Show build information\n")?
+            0
+        } else if command == "version" {
+            std.sys.Stdio.write_out("OpenBloodCode development build\n")?
+            0
+        } else if command == "--version" {
+            std.sys.Stdio.write_out("OpenBloodCode development build\n")?
+            0
         } else {
-            let command = args[0]
-            if command == "help" {
-                std.sys.Stdio.write_out("OpenBloodCode\n\n")?
-                std.sys.Stdio.write_out("Usage: openbloodcode <command>\n\n")?
-                std.sys.Stdio.write_out("Commands:\n")?
-                std.sys.Stdio.write_out("  help       Show this help message\n")?
-                std.sys.Stdio.write_out("  version    Show build information\n")?
-                0
-            } else if command == "--help" {
-                std.sys.Stdio.write_out("OpenBloodCode\n\n")?
-                std.sys.Stdio.write_out("Usage: openbloodcode <command>\n\n")?
-                std.sys.Stdio.write_out("Commands:\n")?
-                std.sys.Stdio.write_out("  help       Show this help message\n")?
-                std.sys.Stdio.write_out("  version    Show build information\n")?
-                0
-            } else if command == "-h" {
-                std.sys.Stdio.write_out("OpenBloodCode\n\n")?
-                std.sys.Stdio.write_out("Usage: openbloodcode <command>\n\n")?
-                std.sys.Stdio.write_out("Commands:\n")?
-                std.sys.Stdio.write_out("  help       Show this help message\n")?
-                std.sys.Stdio.write_out("  version    Show build information\n")?
-                0
-            } else if command == "version" {
-                std.sys.Stdio.write_out("OpenBloodCode development build\n")?
-                0
-            } else if command == "--version" {
-                std.sys.Stdio.write_out("OpenBloodCode development build\n")?
-                0
-            } else {
-                std.sys.Stdio.write_out("Unknown command. Run 'openbloodcode help' for usage.\n")?
-                2
-            }
+            std.sys.Stdio.write_out("Unknown command. Run 'openbloodcode help' for usage.\n")?
+            2
         }
+    }
 }
