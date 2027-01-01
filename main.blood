@@ -118,7 +118,7 @@ pub fn run(args: CliArgs) -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs }
             std.sys.Stdio.write_out("OpenBloodCode development build\n")?
             0
         } else if command == "config" {
-            let cfg = try load_config() catch {
+            let cfg = load_config() catch {
                 err => {
                     std.sys.Stdio.write_out(std.text.show(err))?
                     return 1
