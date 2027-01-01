@@ -2,16 +2,14 @@
 
 ## Status
 
-This document records an API evaluation of Blood's first-party `config` package. It is a design decision, not an implemented loader. The upstream package documentation currently describes a pure-Blood configuration core backed by `toml`; file and environment loading require explicit `std.sys.Fs` and `std.sys.Env` capabilities.
-
-Before adding the dependency, pin a Blood toolchain and package release together, then confirm the released package at that tag with `blood pkg info config`, `blood pkg add config --dry-run`, `blood check`, and `blood test`. The package's current development-branch metadata is not by itself proof that the same API is available in every release.
+The project manifest pins Blood `0.0.30` and declares the first-party `config` package from the same Blood release. The package API below was checked against the upstream `v0.0.30` documentation. It has not yet been compiled or exercised in this repository, so local compatibility remains an open verification gate.
 
 ## Intended application schema
 
-The application configuration should remain small and provider-neutral:
+Keep the application configuration small and provider-neutral:
 
-- `provider`: provider identifier, optional until a provider is implemented.
-- `model`: model identifier, optional until a provider is implemented.
+- `provider`: optional provider identifier.
+- `model`: optional model identifier.
 - `base_url`: optional provider endpoint override.
 - `api_key`: optional secret, represented by `std.Redacted<str>` and never printed.
 - `working_directory`: optional project root override.
@@ -21,7 +19,7 @@ Do not require credentials merely to run `help` or `version`. Provider-specific 
 
 ## Loading and precedence
 
-Use the package's layered `config.Loader` rather than writing a custom TOML or dotenv parser. The documented loader supports defaults, TOML files, dotenv files, explicitly selected environment keys, prefixed environment keys, snapshots, and explicit overrides. Later layers win.
+Use the first-party package's layered `config.Loader` rather than writing a custom TOML or dotenv parser. Its v0.0.30 API supports defaults, TOML files, dotenv files, explicitly selected environment keys, prefixed environment keys, snapshots, and explicit overrides. Later layers win.
 
 Proposed order, from lowest to highest priority:
 
@@ -32,11 +30,11 @@ Proposed order, from lowest to highest priority:
 5. Explicitly selected environment variables.
 6. Command-line overrides.
 
-Environment access should be allow-listed. Do not import every environment variable into the configuration snapshot. Secrets must be wrapped in `std.Redacted<str>`, and diagnostics must rely on the package's redacted accumulated errors rather than printing raw values.
+Environment access should be allow-listed. Do not import every environment variable into the configuration snapshot. The `@config.Config(env: ...)` attribute selects an alternate key already loaded into the snapshot; it does not read the environment directly.
 
-## Error handling
+## Typed decoding and secrets
 
-Decode a typed configuration struct with `@derive(config.Config)`. Required fields should be avoided unless a feature genuinely cannot run without them. Prefer defaults and `Option<T>` for optional settings. Report accumulated field/source errors with key and origin, never the invalid raw value.
+Decode a typed configuration struct with `@derive(config.Config)`. Required fields should be avoided unless a feature genuinely cannot run without them. Prefer defaults and `Option<T>` for optional settings. Represent credentials with `std.Redacted<str>`. The package documents accumulated errors with key and source origin while redacting invalid values.
 
 ## Tests to add with the implementation
 
@@ -47,3 +45,7 @@ Decode a typed configuration struct with `@derive(config.Config)`. Required fiel
 - Missing optional files do not fail startup.
 - Invalid values report their key and source without revealing secrets.
 - Help and version remain usable without configuration files or credentials.
+
+## Verification gate
+
+Run `blood test`, `blood check`, `blood lint`, and `blood build` with the pinned toolchain. Until those commands pass, the manifest and source changes are not considered compiler-verified.
