@@ -8,7 +8,7 @@ OpenBloodCode aims to become a coding agent implemented natively in Blood. OpenC
 
 The project will grow around small subsystems with explicit responsibilities:
 
-- **CLI** — command-line entry point, help, version, and user-facing errors.
+- **CLI** — generated argument parsing, command dispatch, help, version, and user-facing errors.
 - **Config** — loading and validating project and user settings.
 - **Provider** — model-provider configuration and request/response types.
 - **Session** — conversation state, message history, and persistence.
@@ -17,16 +17,16 @@ The project will grow around small subsystems with explicit responsibilities:
 - **Agent** — orchestration of model turns, tool calls, and final responses.
 - **Project context** — working-directory discovery and repository context.
 
-These are target boundaries, not implemented modules yet.
-
 ## Current implementation
 
-At this stage, only `main.blood` exists as application code. It provides a minimal CLI with help and version commands. There is no model client, session store, tool execution, or agent loop yet.
+Application code currently lives in `main.blood`. It uses Blood's `@derive(cli.Command)` and `cli.parse` interface to parse positional commands, dispatches `help` and `version`, and returns exit code 2 for unknown commands. Initial tests cover parsing, help output, version output, and unknown-command behavior.
+
+The project does not yet implement configuration loading, a model client, session storage, tool execution, permissions, or an agent loop. The tests have been authored against the documented Blood CLI example but have not been run with a local compiler in this environment.
 
 ## Design principles
 
 1. Keep the core independent from any one model provider.
 2. Make side-effecting tools explicit and permission-checked.
 3. Keep session persistence separate from agent orchestration.
-4. Prefer small Blood modules and standard-library/package APIs verified against the installed Blood toolchain.
+4. Verify standard-library and package APIs against the project's pinned Blood toolchain.
 5. Add capabilities incrementally with tests and documented behavior.
