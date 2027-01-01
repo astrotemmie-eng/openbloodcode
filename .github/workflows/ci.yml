@@ -1,0 +1,54 @@
+name: Blood CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blood-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Blood 0.0.30 checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang curl
+
+      - name: Install Blood
+        shell: bash
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh | sh
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+      - name: Verify Blood version
+        run: blood --version
+
+      - name: Run tests
+        run: blood test
+
+      - name: Check source
+        run: blood check
+
+      - name: Lint source
+        run: blood lint
+
+      - name: Build executable
+        run: blood build
+
+      - name: Smoke test help
+        run: blood run main.blood help
+
+      - name: Smoke test version
+        run: blood run main.blood version
