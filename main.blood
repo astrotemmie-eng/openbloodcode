@@ -1,3 +1,5 @@
+namespace openbloodcode
+
 /// Conservative estimate for plain text when exact model tokenization is unavailable.
 priv fn estimate_tokens(text: str) -> u64 {
     (text.len() + 3u64) / 4u64
