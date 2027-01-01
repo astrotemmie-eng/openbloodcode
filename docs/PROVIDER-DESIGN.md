@@ -1,43 +1,35 @@
-# Model provider design
+# Model provider integration
 
-## Candidate dependency evaluation
+## Dependency
 
-The OpenCode repository currently contains a Blood package named `ai` under `packages/ai-blood`. Its package manifest targets Blood `0.0.30`, uses the first-party `http` package, and exposes provider selection, model catalogues, text generation, streaming, tool loops, and typed errors.
+OpenBloodCode uses the `ai` Blood package from OpenCode's `packages/ai-blood` directory. The dependency is pinned to immutable revision `02b2f38ce01d202bf32978b015a0a4a211bf2ca3`, not a moving branch. The upstream package targets Blood 0.0.30 and provides provider selection, credentials, text generation, streaming, tool loops, compaction, and typed errors.
 
-The package README currently documents installation from the OpenCode Git repository's `dev` branch, rather than a separately published immutable release. It also documents capability grants for transitive `http` dependencies and recommends `tls.awslc` for real HTTPS applications. This means the package is a promising candidate, but not yet a safe dependency to pin for OpenBloodCode's first provider milestone: a moving branch is not reproducible, and adding its transport/TLS dependencies expands the capability and build surface.
+The package is MIT-licensed. Its upstream license remains in the fetched dependency. OpenBloodCode does not claim ownership of that package.
 
-The package contains an MIT license. If a future dependency is vendored or any source is reused, preserve the applicable copyright and license notice. Prefer consuming a pinned upstream revision over copying implementation code.
+## Transport and capabilities
 
-## Decision
+The root package declares `http` and `tls.awslc`, with explicit grants for the transitive HTTP, scheduler, and TLS dependencies. Production CLI wiring uses `http.Client.Host` and AWS-LC TLS services. Tests use the HTTP stub and fixed clock, avoiding network access.
 
-Do not add the moving `dev` branch as a production dependency yet. First identify an immutable upstream commit or release, verify its manifest and transitive grants against Blood `0.0.30`, and run the package's stub-transport tests. Only then add the provider dependency.
+## Current application flow
 
-## Internal boundary
+1. Read provider, model, base URL, and optional redacted API key from configuration.
+2. Construct a provider through `ai.Provider.new` when an OpenBloodCode key is configured, or `ai.Provider.from_env` for provider-native environment variables.
+3. Bind the selected model.
+4. Run `ai.agent_loop` with the user's prompt and the application's tool definitions.
+5. Dispatch file tools outside the provider package; return tool results to the agent loop.
 
-OpenBloodCode's application-facing provider boundary should expose:
-
-- **Provider selection:** stable provider and model identifiers.
-- **Authentication:** credentials from the runtime environment or secure credential source; never print or commit secrets.
-- **Conversation input:** ordered system, user, assistant, and tool messages.
-- **Generation result:** assistant text, usage metadata, finish reason, and pending tool calls.
-- **Streaming:** incremental events with explicit completion and error states.
-- **Errors:** typed categories for authentication, rate limiting, network failures, invalid requests, and provider failures.
-
-These remain design requirements, not implemented Blood types.
-
-## Agent and provider separation
-
-The agent owns conversation policy and tool orchestration. The provider client owns protocol encoding, HTTP transport, streaming decode, retry policy, and provider-specific authentication. Tool execution remains outside the provider client.
+The default provider is `openai`; the default model is `gpt-4.1-mini`. A configured base URL is passed through provider options for compatible endpoints.
 
 ## Security requirements
 
-1. Never store API keys in the repository or session transcripts.
-2. Redact credentials in diagnostics.
-3. Never execute model-requested tools without permission checks.
-4. Apply bounded timeouts and retry only errors known to be safe to retry.
-5. Keep provider requests and responses testable with deterministic stubs.
-6. Use a maintained TLS implementation for real network requests; do not silently disable certificate verification.
+1. Never print, commit, or include API keys in session transcripts.
+2. Use `std.Redacted<str>` for explicit credentials.
+3. Keep tool execution outside the provider library.
+4. Require user approval for file writes by default.
+5. Reject unsafe paths and keep file operations relative to the project.
+6. Use maintained TLS with certificate verification for HTTPS requests.
+7. Do not retry requests unless the provider library classifies the failure as retryable.
 
-## Next implementation step
+## Remaining work
 
-Select an immutable upstream AI package revision, add the required `http` and TLS dependencies with the minimum capability grants, and compile a stub-transport smoke test before enabling a real network provider.
+Application-level stub tests, accurate model context metadata, streaming UX, persistent sessions, and broader tools are still pending.
