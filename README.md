@@ -19,7 +19,7 @@ blood pkg lock
 blood test
 blood check
 blood lint
-blood build
+blood build main.main
 blood run main.blood help
 ```
 
@@ -74,7 +74,7 @@ The configuration loader reads defaults, optional project TOML, optional dotenv,
 blood test
 blood check
 blood lint
-blood build
+blood build main.main
 ```
 
 GitHub Actions runs the same checks on pushes and pull requests using the pinned Blood toolchain. Check the latest workflow before treating a change as verified.
