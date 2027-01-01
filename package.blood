@@ -1,8 +1,24 @@
 Package {
     name: "openbloodcode"
     toolchain: "0.0.30"
-    caps: [.Env, .Fs, .Stdio]
+    caps: [.Clock, .Env, .Fs, .Net, .Process, .Random, .Scheduler, .Stdio]
     deps: [
+        Dep {
+            name: "ai"
+            source: .Git {
+                url: "https://github.com/anomalyco/opencode.git"
+                rev: "02b2f38ce01d202bf32978b015a0a4a211bf2ca3"
+                path: "packages/ai-blood"
+            }
+            caps: [.Clock, .Env, .Fs, .Net, .Process, .Random, .Scheduler]
+        }
         Dep { name: "config", source: .Blood, caps: [.Env, .Fs] }
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "tls.awslc", source: .Blood, allow_ffi: true, caps: [.Fs, .Random] }
+    ]
+    grants: [
+        Grant { via: ["http", "schedule"], source: .Blood, caps: [.Clock] }
+        Grant { via: ["http", "tls"], source: .Blood, caps: [.Fs] }
+        Grant { via: ["http", "tls.io"], source: .Blood, caps: [.Fs, .Net] }
     ]
 }
