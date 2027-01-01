@@ -1,12 +1,17 @@
 /// Application configuration. Secrets use Blood's redacted string wrapper.
 @derive(config.Config)
 pub struct AppConfig {
+    @config.Config(env: "OPENBLOODCODE_PROVIDER")
     provider: Option<str>,
+    @config.Config(env: "OPENBLOODCODE_MODEL")
     model: Option<str>,
+    @config.Config(env: "OPENBLOODCODE_BASE_URL")
     base_url: Option<str>,
     @config.Config(env: "OPENBLOODCODE_API_KEY")
     api_key: Option<std.Redacted<str>>,
+    @config.Config(env: "OPENBLOODCODE_WORKING_DIRECTORY")
     working_directory: Option<str>,
+    @config.Config(env: "OPENBLOODCODE_CONFIRM_TOOLS")
     confirm_tools: bool = true,
 }
 
