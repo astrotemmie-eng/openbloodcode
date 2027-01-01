@@ -213,7 +213,7 @@ pub fn run(args: CliArgs) -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, 
             let prompt = args.command[1]
             let prompt_estimate = estimate_tokens(prompt)
             std.sys.Stdio.write_out("Estimated prompt size: ~${prompt_estimate} tokens (rough estimate)\n")?
-            let tools = [
+            let tools: Vec<ai.Tool> = [
                 ai.Tool {
                     name: "read_file",
                     description: "Read a UTF-8 text file using a relative path inside the project.",
