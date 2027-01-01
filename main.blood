@@ -195,8 +195,8 @@ pub fn run(args: CliArgs) -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, 
                 .Some(value) => value,
                 .None => "gpt-4.1-mini",
             }
-            let provider_options = ai.ProviderOptions { base_url: cfg.base_url }
-            let provider = match cfg.api_key {
+            let provider_options = ai.ProviderOptions { base_url: cfg.base_url.clone() }
+            let provider = match move cfg.api_key {
                 .Some(key) => ai.Provider.new(provider_id, .ApiKey { key }, provider_options) catch {
                     err => {
                         std.sys.Stdio.write_out(std.text.show(err))?
