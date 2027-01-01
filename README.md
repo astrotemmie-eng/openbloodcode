@@ -20,13 +20,13 @@ blood test
 blood check
 blood lint
 blood build main.main
-blood run main.blood help
+blood run openbloodcode.main -- help
 ```
 
 The CLI can also be run directly with Blood:
 
 ```sh
-blood run main.blood chat "Explain this project and suggest the next improvements."
+blood run openbloodcode.main -- chat "Explain this project and suggest the next improvements."
 ```
 
 ## Configure a provider
