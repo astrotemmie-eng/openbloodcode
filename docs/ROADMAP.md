@@ -5,7 +5,7 @@ This roadmap is staged so each milestone can be built and checked independently.
 ## Milestone 1 — CLI foundation
 
 - [x] Minimal Blood entry point.
-- [x] Help output.
+- [x] Help output and common help flags.
 - [x] Version/build information output.
 - [ ] Argument parsing and structured command dispatch.
 - [ ] CLI tests and a verified local Blood build.
@@ -18,10 +18,12 @@ This roadmap is staged so each milestone can be built and checked independently.
 
 ## Milestone 3 — Model providers
 
+- [x] Document a provider-neutral integration boundary.
+- [ ] Verify a compatible Blood AI package and its license/version requirements.
 - [ ] Define provider-neutral message and response types.
-- [ ] Add provider configuration.
+- [ ] Add provider configuration without storing secrets.
 - [ ] Implement one provider behind the common interface.
-- [ ] Add request/response tests using a simulated host or deterministic fixtures.
+- [ ] Add deterministic tests using a stub transport.
 
 ## Milestone 4 — Sessions and context
 
