@@ -12,11 +12,12 @@ This roadmap is staged so each milestone can be built and checked independently.
 
 ## Milestone 2 — Project and configuration
 
+- [x] Evaluate the first-party Blood `config` package API and document the intended loading boundary.
+- [ ] Pin a compatible Blood toolchain and verify the released `config` package contract.
+- [ ] Add the package dependency and typed application configuration.
 - [ ] Detect the working directory.
-- [ ] Inspect and pin a compatible configuration package/API.
-- [ ] Define project and user configuration schemas.
-- [ ] Validate configuration and report actionable errors.
-- [ ] Keep credentials outside committed configuration and redact diagnostics.
+- [ ] Implement layered user/project/dotenv/environment/CLI configuration.
+- [ ] Validate configuration and report actionable, secret-safe errors.
 
 ## Milestone 3 — Model providers
 
