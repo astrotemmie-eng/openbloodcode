@@ -1,51 +1,33 @@
 # Configuration design
 
-## Status
+## Implemented behavior
 
-The project manifest pins Blood `0.0.30` and declares the first-party `config` package from the same Blood release. The package API below was checked against the upstream `v0.0.30` documentation. It has not yet been compiled or exercised in this repository, so local compatibility remains an open verification gate.
+The project manifest pins Blood `0.0.30` and declares its first-party `config` package. The v0.0.30 API was checked against the upstream source and documentation.
 
-## Intended application schema
-
-Keep the application configuration small and provider-neutral:
-
-- `provider`: optional provider identifier.
-- `model`: optional model identifier.
-- `base_url`: optional provider endpoint override.
-- `api_key`: optional secret, represented by `std.Redacted<str>` and never printed.
-- `working_directory`: optional project root override.
-- `confirm_tools`: default enabled before side-effecting tools exist.
-
-Do not require credentials merely to run `help` or `version`. Provider-specific fields should be added only with the provider adapter that consumes them.
-
-## Loading and precedence
-
-Use the first-party package's layered `config.Loader` rather than writing a custom TOML or dotenv parser. Its v0.0.30 API supports defaults, TOML files, dotenv files, explicitly selected environment keys, prefixed environment keys, snapshots, and explicit overrides. Later layers win.
-
-Proposed order, from lowest to highest priority:
+`main.blood` defines a typed `AppConfig` decoded with `@derive(config.Config)`. The `config` command loads sources in this order:
 
 1. Built-in defaults.
-2. Optional user configuration file.
-3. Optional project configuration file.
-4. Optional dotenv file.
-5. Explicitly selected environment variables.
-6. Command-line overrides.
+2. Optional `openbloodcode.toml` in the current working directory.
+3. Optional `.env` in the current working directory.
+4. Explicitly allow-listed `OPENBLOODCODE_*` environment variables.
 
-Environment access should be allow-listed. Do not import every environment variable into the configuration snapshot. The `@config.Config(env: ...)` attribute selects an alternate key already loaded into the snapshot; it does not read the environment directly.
+Later layers override earlier layers. Command-line configuration overrides are not implemented yet.
 
-## Typed decoding and secrets
+The supported fields are `provider`, `model`, `base_url`, `api_key`, `working_directory`, and `confirm_tools`. All fields can be set in TOML using their lowercase field names. Environment variables use the `OPENBLOODCODE_` prefix.
 
-Decode a typed configuration struct with `@derive(config.Config)`. Required fields should be avoided unless a feature genuinely cannot run without them. Prefer defaults and `Option<T>` for optional settings. Represent credentials with `std.Redacted<str>`. The package documents accumulated errors with key and source origin while redacting invalid values.
+## Secrets
 
-## Tests to add with the implementation
+The API key is represented as `Option<std.Redacted<str>>`. The CLI never prints its value; it only reports whether a key is configured. `.env` and `openbloodcode.toml` are ignored by Git, and example templates contain no real credentials.
 
-- Defaults apply when no file or override is present.
-- Project values override user values.
-- Explicit environment values override file values.
-- CLI overrides have highest priority.
-- Missing optional files do not fail startup.
-- Invalid values report their key and source without revealing secrets.
-- Help and version remain usable without configuration files or credentials.
+Do not put API keys in committed TOML files. Prefer a local `.env` or process environment variable. Error messages from the first-party config package redact invalid raw values.
 
-## Verification gate
+## Verification status
 
-Run `blood test`, `blood check`, `blood lint`, and `blood build` with the pinned toolchain. Until those commands pass, the manifest and source changes are not considered compiler-verified.
+Tests cover the configuration decoder and secret redaction, but they have not yet been executed locally. GitHub Actions now runs `blood test`, `blood check`, `blood lint`, `blood build`, and CLI smoke tests. Treat compiler compatibility as unverified until the workflow passes.
+
+## Planned extensions
+
+- User-level configuration path and documented precedence.
+- Explicit CLI overrides.
+- Better diagnostics for missing or invalid config.
+- Provider-specific fields only when a provider adapter exists.
