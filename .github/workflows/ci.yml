@@ -51,7 +51,7 @@ jobs:
         run: blood build openbloodcode.main -o ./openbloodcode
 
       - name: Smoke test help
-        run: blood run openbloodcode.main help
+        run: blood run openbloodcode.main -- help
 
       - name: Smoke test version
-        run: blood run openbloodcode.main version
+        run: blood run openbloodcode.main -- version
