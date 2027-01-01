@@ -58,7 +58,7 @@ pub fn load_config() -> AppConfig needs { std.sys.Env, std.sys.Fs } fails { conf
             "OPENBLOODCODE_WORKING_DIRECTORY",
             "OPENBLOODCODE_CONFIRM_TOOLS",
         ])
-    loader.decode<AppConfig>()
+    loader.decode<AppConfig>()?
 }
 
 /// OpenBloodCode command-line arguments.
