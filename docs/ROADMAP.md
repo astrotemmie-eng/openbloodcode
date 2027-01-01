@@ -8,13 +8,15 @@ This roadmap is staged so each milestone can be built and checked independently.
 - [x] Help and version commands.
 - [x] Generated argument parsing with `@derive(cli.Command)` and `cli.parse`.
 - [x] Initial parser and command behavior tests authored.
-- [ ] Run tests, checks, lint, and build with a compatible local Blood toolchain.
+- [ ] Run tests, checks, lint, and build with the pinned Blood toolchain.
 
 ## Milestone 2 — Project and configuration
 
-- [x] Evaluate the first-party Blood `config` package API and document the intended loading boundary.
-- [ ] Pin a compatible Blood toolchain and verify the released `config` package contract.
-- [ ] Add the package dependency and typed application configuration.
+- [x] Pin Blood `0.0.30` in `package.blood`.
+- [x] Declare the first-party `config` package dependency.
+- [x] Evaluate the v0.0.30 configuration API and document the intended loading boundary.
+- [ ] Compile and test the dependency against the pinned toolchain.
+- [ ] Add typed application configuration.
 - [ ] Detect the working directory.
 - [ ] Implement layered user/project/dotenv/environment/CLI configuration.
 - [ ] Validate configuration and report actionable, secret-safe errors.
