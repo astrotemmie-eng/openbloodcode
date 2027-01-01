@@ -318,3 +318,21 @@ test "configuration decoding keeps secrets redacted" {
 }
 
 
+
+test "agent file tools reject paths outside the project" {
+    assert safe_project_path("src/main.blood")
+    assert !safe_project_path("../outside.txt")
+    assert !safe_project_path("/etc/passwd")
+    assert !safe_project_path(".env")
+    assert !safe_project_path(".env.local")
+    assert !safe_project_path(".git/config")
+}
+
+test "chat command requires a prompt" {
+    let stub = http.ClientStubConfig.empty()
+    provide { http.Client.Stub(move stub), std.sys.Clock.Fixed, std.sys.Env.Test, std.sys.MemFs, std.sys.Stdio.Capture } {
+        let code = run(CliArgs { command: ["chat"] })?
+        assert code == 2
+        assert std.sys.Stdio.Capture.stdout_text()?.contains("Usage: openbloodcode chat")
+    }
+}
